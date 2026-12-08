@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExamPulse — Koreksi Otomatis & Analisis Butir Soal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; background-color: #f8fafc; }
+    .bento-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 1.25rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden max-w-md rounded-xl px-4 py-3 text-sm font-medium shadow-lg border"></div>
+
+  <!-- Login View -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-50 via-indigo-50/40 to-slate-100">
+    <div class="bento-card w-full max-w-md p-8">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="h-11 w-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">EP</div>
+        <div>
+          <h1 class="text-xl font-bold text-slate-900">ExamPulse</h1>
+          <p class="text-xs text-slate-500">Koreksi Otomatis & Analisis Butir Soal</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Email</label>
+          <input id="login-email" type="email" required placeholder="nama@sekolah.sch.id"
+                 class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Password</label>
+          <input id="login-password" type="password" required placeholder="••••••••"
+                 class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <button type="submit"
+                class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 text-sm transition shadow-sm">
+          Masuk ke Dashboard
+        </button>
+      </form>
+      <p class="mt-4 text-xs text-slate-400 text-center">Default admin awal: admin@sekolah.sch.id / admin123</p>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="app-view" class="hidden min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-6">
+          <div class="flex items-center gap-2.5">
+            <div class="h-9 w-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm">EP</div>
+            <span class="font-bold text-slate-900 tracking-tight">ExamPulse</span>
+          </div>
+          <nav class="flex items-center gap-1" id="main-nav">
+            <button data-nav="dashboard" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">Dashboard</button>
+            <button data-nav="create" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">Koreksi Baru</button>
+            <button data-nav="master" id="nav-master-btn" class="nav-btn hidden px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">Master Data</button>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="text-right hidden sm:block">
+            <div id="user-name" class="text-sm font-semibold text-slate-800"></div>
+            <div id="user-role" class="text-[11px] uppercase tracking-wider font-semibold text-indigo-600"></div>
+          </div>
+          <button id="logout-btn" class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-600">
+            Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+
+      <!-- SECTION: DASHBOARD BENTO BOX -->
+      <section id="section-dashboard" class="space-y-5">
+        <!-- Exam Selector & Actions Bar -->
+        <div class="bento-card p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3 flex-1 min-w-[260px]">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Pilih Ujian</label>
+            <select id="exam-select" class="rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-medium bg-slate-50 min-w-[260px] focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div id="exam-actions" class="hidden flex items-center gap-2">
+            <span id="exam-meta-badge" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700"></span>
+            <a id="export-btn" href="#" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              Export .xlsx
+            </a>
+            <button id="delete-exam-btn" class="px-3 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition">
+              Hapus
+            </button>
+          </div>
+        </div>
+
+        <!-- Generate Warnings Banner (shown after upload if any warnings) -->
+        <div id="dashboard-warnings" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-900 flex items-start justify-between gap-3">
+          <div id="dashboard-warnings-content" class="space-y-1"></div>
+          <button id="dismiss-warnings-btn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold shrink-0">Tutup</button>
+        </div>
+
+        <!-- Empty State -->
+        <div id="dashboard-empty" class="bento-card p-12 text-center hidden">
+          <p class="text-slate-600 font-semibold mb-2">Belum ada sesi ujian yang dikoreksi.</p>
+          <p class="text-sm text-slate-400 mb-5">Klik menu "Koreksi Baru" untuk mengunduh template dan mengunggah jawaban siswa.</p>
+          <button onclick="switchSection('create')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">
+            + Buat Koreksi Baru
+          </button>
+        </div>
+
+        <!-- Bento Grid Content -->
+        <div id="dashboard-content" class="hidden space-y-5">
+          <!-- Top Row: 3 KPI Bento Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="bento-card p-5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Rata-Rata Kelas</div>
+              <div id="kpi-avg" class="text-4xl font-extrabold text-slate-900 mt-2">0</div>
+              <div id="kpi-minmax" class="text-xs text-slate-500 mt-2">Min: 0 &bull; Max: 0</div>
+            </div>
+
+            <div class="bento-card p-5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Ketuntasan (KKM <span id="kpi-kkm">75</span>)</div>
+              <div id="kpi-passrate" class="text-4xl font-extrabold text-emerald-600 mt-2">0%</div>
+              <div id="kpi-passcount" class="text-xs text-slate-500 mt-2">0 Tuntas &bull; 0 Remedial</div>
+            </div>
+
+            <div class="bento-card p-5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Reliabilitas (KR-20)</div>
+              <div id="kpi-kr20" class="text-4xl font-extrabold text-indigo-600 mt-2">0.00</div>
+              <div id="kpi-kr20-label" class="text-xs font-semibold text-slate-600 mt-2">-</div>
+            </div>
+          </div>
+
+          <!-- Middle Row: Difficulty Distribution & Smart Insight -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bento-card p-5">
+              <h3 class="text-sm font-bold text-slate-800 mb-4">Sebaran Tingkat Kesukaran Soal</h3>
+              <div class="space-y-3.5" id="difficulty-bars"></div>
+            </div>
+
+            <div class="bento-card p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-slate-800">Smart Insight (Perlu Perhatian)</h3>
+                <span id="insight-count" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">0 Soal</span>
+              </div>
+              <div id="smart-insight-list" class="space-y-2 max-h-48 overflow-y-auto pr-1 text-sm"></div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Tabbed Student Results & Item Analysis -->
+          <div class="bento-card overflow-hidden">
+            <div class="border-b border-slate-200 px-5 pt-3 flex items-center justify-between flex-wrap gap-2 bg-slate-50/60">
+              <div class="flex gap-2">
+                <button data-tab="students" class="subtab-btn px-4 py-2 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600">
+                  Rekap & Input Nilai Esai
+                </button>
+                <button data-tab="items" class="subtab-btn px-4 py-2 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700">
+                  Analisis Detail Per Butir Soal
+                </button>
+              </div>
+              <span class="text-xs text-slate-400 pb-2">Nilai esai otomatis tersimpan saat Anda selesai mengetik (Enter / klik luar)</span>
+            </div>
+
+            <!-- Tab 1: Students -->
+            <div id="tab-students" class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">No</th>
+                    <th class="px-4 py-3">Nama Siswa</th>
+                    <th class="px-4 py-3 text-center">Benar</th>
+                    <th class="px-4 py-3 text-right">Skor PG</th>
+                    <th class="px-4 py-3 text-center">Input Esai (0-100)</th>
+                    <th class="px-4 py-3 text-right">Nilai Akhir</th>
+                    <th class="px-4 py-3 text-center">Status</th>
+                    <th class="px-4 py-3 text-center">Rincian</th>
+                  </tr>
+                </thead>
+                <tbody id="students-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+
+            <!-- Tab 2: Item Analysis -->
+            <div id="tab-items" class="hidden overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3 text-center">No</th>
+                    <th class="px-4 py-3 text-center">Kunci</th>
+                    <th class="px-4 py-3 text-right">Kesukaran (P)</th>
+                    <th class="px-4 py-3">Kategori P</th>
+                    <th class="px-4 py-3 text-right">Daya Pembeda (D)</th>
+                    <th class="px-4 py-3">Kategori D</th>
+                    <th class="px-4 py-3">Distribusi Opsi</th>
+                    <th class="px-4 py-3 text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="items-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: CREATE EXAM / UPLOAD EXCEL -->
+      <section id="section-create" class="hidden max-w-3xl mx-auto space-y-5">
+        <div class="bento-card p-6">
+          <h2 class="text-lg font-bold text-slate-900 mb-1">1. Unduh Template Excel Kelas</h2>
+          <p class="text-xs text-slate-500 mb-4">Pilih kelas untuk mengunduh file .xlsx berisi daftar nama siswa aktif, lalu isi kunci jawaban di sel B1 dan jawaban siswa di kolom D.</p>
+          <div class="flex flex-wrap items-center gap-3">
+            <select id="template-class-select" class="flex-1 min-w-[220px] rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"></select>
+            <button id="download-template-btn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold">
+              Unduh Template .xlsx
+            </button>
+          </div>
+        </div>
+
+        <div class="bento-card p-6">
+          <h2 class="text-lg font-bold text-slate-900 mb-1">2. Unggah Jawaban & Generate Analisis</h2>
+          <p class="text-xs text-slate-500 mb-5">Atur parameter penilaian ujian lalu unggah file Excel yang sudah diisi.</p>
+
+          <form id="generate-exam-form" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas</label>
+                <select id="gen-class-id" name="class_id" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Mata Pelajaran</label>
+                <input name="subject" type="text" required placeholder="Contoh: Informatika" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nama / Judul Ujian</label>
+              <input name="title" type="text" required placeholder="Contoh: Sumatif Tengah Semester Ganjil" class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Bobot PG (%)</label>
+                <input id="gen-pg-weight" name="pg_weight" type="number" min="0" max="100" step="1" value="100" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Bobot Esai (%)</label>
+                <input id="gen-essay-weight" name="essay_weight" type="number" min="0" max="100" step="1" value="0" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">KKM</label>
+                <input name="kkm" type="number" min="0" max="100" step="0.5" value="75" required class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">File Excel Jawaban (.xlsx)</label>
+              <input name="file" type="file" accept=".xlsx" required class="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3.5 py-3 text-sm" />
+            </div>
+
+            <div id="generate-warnings" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 space-y-1"></div>
+
+            <button type="submit" class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 text-sm transition shadow-sm">
+              Generate Koreksi & Analisis Butir Soal
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- SECTION: MASTER DATA (ADMIN ONLY) -->
+      <section id="section-master" class="hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Master Classes -->
+          <div class="bento-card p-5 space-y-4">
+            <h2 class="text-base font-bold text-slate-900">Master Kelas</h2>
+            <form id="create-class-form" class="flex flex-wrap gap-2">
+              <input name="name" type="text" required placeholder="Nama Kelas (X - MPLB)" class="flex-1 min-w-[140px] rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+              <input name="academic_year" type="text" required placeholder="2026/2027" value="2026/2027" class="w-28 rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Tambah</button>
+            </form>
+            <div id="master-classes-list" class="divide-y divide-slate-100 text-sm max-h-72 overflow-y-auto"></div>
+          </div>
+
+          <!-- Master Users (Teachers/Admins) -->
+          <div class="bento-card p-5 space-y-4">
+            <h2 class="text-base font-bold text-slate-900">Akun Guru & Admin</h2>
+            <form id="create-user-form" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input name="name" type="text" required placeholder="Nama Lengkap" class="rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+              <input name="email" type="email" required placeholder="Email" class="rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+              <input name="password" type="password" required minlength="6" placeholder="Password (min 6)" class="rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+              <div class="flex gap-2">
+                <select name="role" class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm">
+                  <option value="teacher">Guru</option>
+                  <option value="admin">Admin</option>
+                </select>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Buat</button>
+              </div>
+            </form>
+            <div id="master-users-list" class="divide-y divide-slate-100 text-sm max-h-72 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- Master Students -->
+        <div class="bento-card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-base font-bold text-slate-900">Master Siswa Per Kelas</h2>
+            <select id="master-student-class-select" class="rounded-xl border border-slate-200 px-3.5 py-2 text-sm min-w-[200px]"></select>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <form id="create-student-form" class="flex flex-wrap gap-2 items-center bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <input name="nis" type="text" placeholder="NIS (opsional)" class="w-32 rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white" />
+              <input name="full_name" type="text" required placeholder="Nama Lengkap Siswa" class="flex-1 min-w-[160px] rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-sm font-semibold hover:bg-slate-900">Tambah Siswa</button>
+            </form>
+
+            <form id="import-students-form" class="flex flex-wrap gap-2 items-center bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <input name="file" type="file" accept=".xlsx,.csv" required class="flex-1 text-xs" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">Impor Massal (.xlsx/.csv)</button>
+            </form>
+          </div>
+
+          <div class="overflow-x-auto max-h-80 overflow-y-auto border border-slate-100 rounded-xl">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500 sticky top-0">
+                <tr>
+                  <th class="px-4 py-2.5">No</th>
+                  <th class="px-4 py-2.5">NIS</th>
+                  <th class="px-4 py-2.5">Nama Lengkap</th>
+                  <th class="px-4 py-2.5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="master-students-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Student Answer Detail Modal -->
+  <div id="answer-modal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bento-card w-full max-w-2xl p-6 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 id="modal-student-name" class="text-base font-bold text-slate-900"></h3>
+          <p id="modal-student-meta" class="text-xs text-slate-500"></p>
+        </div>
+        <button onclick="closeAnswerModal()" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Tutup</button>
+      </div>
+      <div id="modal-answer-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2 overflow-y-auto py-1"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

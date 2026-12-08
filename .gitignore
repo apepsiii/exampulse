@@ -1,0 +1,19 @@
+# Binaries & build artifacts
+*.exe
+exampulse
+/bin/
+/dist/
+
+# SQLite database files
+*.db
+*.db-wal
+*.db-shm
+
+# Environment files
+.env
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
